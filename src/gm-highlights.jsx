@@ -1,5 +1,5 @@
-/* Grand Minaro — highlights: ActiveCampaigns (running this month) + TopCampaign spotlight */
-import { formatLKR, fmtNum, CatTag, periodAvgCPA } from "./gm-core.jsx";
+/* Grand Minaro — highlights: campaigns running this month, and the top campaign for the selected period */
+import { formatLKR, fmtNum, CatTag, periodAvgCPA, periodLabel } from "./gm-core.jsx";
 
 // the current calendar month, formatted like the sheet labels ("Jun 2026")
 export function currentMonthLabel() {
@@ -45,7 +45,7 @@ export function ActiveCampaigns(props) {
     <div className="card">
       <div className="card-head">
         <div>
-          <h2 className="card-title">Active Campaigns</h2>
+          <h2 className="card-title">Active campaigns</h2>
           <div className="card-sub">{live.length > 0
             ? (fallback
               ? "Nothing yet in " + nowMonth + " · showing " + month
@@ -91,13 +91,13 @@ export function TopCampaign(props) {
     .sort(function (a, b) { return b.score - a.score; });
 
   const top = ranked[0];
-  const period = isAll ? "All Time" : props.selectedMonth;
+  const period = periodLabel(props.selectedMonth);
 
   return (
     <div className="card">
       <div className="card-head">
         <div>
-          <h2 className="card-title">Top Campaign</h2>
+          <h2 className="card-title">Top campaign</h2>
           <div className="card-sub">Most chats for the money · {period}</div>
         </div>
       </div>

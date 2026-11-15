@@ -93,10 +93,10 @@ function ApprovalPanel(props) {
         <div className="empty all-clear"><span className="tick" aria-hidden="true">✓</span>All clear. New items appear here when they move to “Management Approval” in the sheet.</div>
       ) : (
         <ul className="approval-grid">
-          {waiting.map(function (w, i) {
+          {waiting.map(function (w) {
             const it = w.item;
             return (
-              <li key={it.id} className={"approval-item tone-" + (w.wait.tone || "none")} style={{ "--i": i }}>
+              <li key={it.id} className={"approval-item tone-" + (w.wait.tone || "none")}>
                 <div className="ap-wait">
                   <span className="ap-days">{w.wait.days != null && w.wait.days > 0 ? w.wait.days : (w.wait.days === 0 ? "0" : "—")}</span>
                   <span className="ap-unit">{w.wait.days === 1 ? "day waiting" : "days waiting"}</span>
@@ -107,7 +107,6 @@ function ApprovalPanel(props) {
                   <div className="ap-meta">
                     <Person name={it.staff} />
                     <span>Started {fmtDate(it.start, now)}</span>
-                    {w.wait.tone === "late" && <span className="late-flag">Needs a decision</span>}
                   </div>
                 </div>
               </li>
@@ -128,11 +127,11 @@ function Pipeline(props) {
       <div className="card-head">
         <div>
           <h2 className="card-title">Content pipeline</h2>
-          <div className="card-sub">Where every piece is right now · tap a step to filter the list</div>
+          <div className="card-sub">Click a step to filter the list</div>
         </div>
       </div>
       <ol className="pipeline">
-        {STAGES.map(function (s, idx) {
+        {STAGES.map(function (s) {
           const on = props.stage === s.key;
           const n = counts[s.key] || 0;
           return (
@@ -140,8 +139,6 @@ function Pipeline(props) {
               <button type="button" className={"pipe-step" + (on ? " on" : "") + (s.key === "approval" && n > 0 ? " attention" : "")}
                 aria-pressed={on} onClick={function () { props.onStage(on ? null : s.key); }}
                 style={{ "--tone": s.tone }}>
-                <span className="pipe-num">Step {idx + 1}</span>
-                {s.key === "approval" && n > 0 && <span className="pipe-flag"><i aria-hidden="true"></i>Action needed</span>}
                 <span className="pipe-count">{n}</span>
                 <span className="pipe-label">{s.label}</span>
               </button>
@@ -217,7 +214,7 @@ function ContentList(props) {
               </div>
               <div className="c-when">
                 {it.stage === "shoot" ? "Shoot " + fmtDate(it.start, now) : fmtDate(it.start, now)}
-                {w && w.days != null && (it.stage === "shoot" ? <small>{shootWhen(it, now)}</small> : <small className={it.stage === "approval" ? "wait-" + w.tone : ""}>{w.days > 0 ? w.text + " in progress" : w.text}</small>)}
+                {w && w.days != null && (it.stage === "shoot" ? <small>{shootWhen(it, now)}</small> : <small className={it.stage === "approval" ? "wait-" + w.tone : ""}>{it.stage === "approval" && w.days > 0 ? w.text + " waiting" : w.text}</small>)}
                 {it.stage === "published" && <small>Started</small>}
               </div>
             </li>
@@ -331,20 +328,19 @@ export function ContentSection(props) {
     <>
       <div className="section-head">
         <div>
-          <div className="eyebrow">CONTENT TRACKER</div>
-          <h2 className="section-title">Content.</h2>
+          <h2 className="section-title">Content</h2>
           <p className="subtitle">
             {plural(items.length, "piece")} of content
             {props.lastSynced ? " · sheet updated " + fmtDate(props.lastSynced, now) + ", " + props.lastSynced.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : ""}
           </p>
         </div>
-        <a className="btn-secondary" href={props.sheetUrl} target="_blank" rel="noreferrer">Open Content Sheet ↗</a>
+        <a className="btn-secondary" href={props.sheetUrl} target="_blank" rel="noreferrer">Open content sheet ↗</a>
       </div>
-      <div className="reveal"><ApprovalPanel items={items} now={now} /></div>
-      <div className="section reveal"><Pipeline items={items} stage={stage} onStage={pickStage} /></div>
-      <div className="split content-split reveal">
-        <div id="content-list" className="reveal-item"><ContentList items={items} now={now} stage={stage} onStage={setStage} printAll={props.printAll} /></div>
-        <div className="side-stack reveal-item">
+      <ApprovalPanel items={items} now={now} />
+      <div className="section"><Pipeline items={items} stage={stage} onStage={pickStage} /></div>
+      <div className="split content-split">
+        <div id="content-list"><ContentList items={items} now={now} stage={stage} onStage={setStage} printAll={props.printAll} /></div>
+        <div className="side-stack">
           <UpcomingShoots items={items} now={now} />
           <Team items={items} />
         </div>

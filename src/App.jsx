@@ -1,6 +1,6 @@
-/* Grand Minaro — main app: glass toolbar, title + period, KPI tiles, sections */
+/* Grand Minaro — main app: sidebar, toolbar, title + period picker, KPI tiles, sections */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { formatLKR, fmtNum, Sparkline, TrendChip, FATIGUE_FREQ, CountUp } from "./gm-core.jsx";
+import { formatLKR, fmtNum, Sparkline, TrendChip, FATIGUE_FREQ, periodLabel } from "./gm-core.jsx";
 import { TrendsChart, CategorySplit } from "./gm-charts.jsx";
 import { Insights, categoryAggregates } from "./gm-insights.jsx";
 import { CampaignTable } from "./gm-table.jsx";
@@ -25,11 +25,6 @@ function LineIcon({ name, size = 18 }) {
     performance: <><path d="M4 4v16h16" /><path d="m7 14 4-5 4 3 5-7" /></>,
     campaigns: <><rect x="3" y="5" width="18" height="15" rx="3" /><path d="M8 5V3h8v2M3 11h18M10 11v3h4v-3" /></>,
     insights: <><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z" /></>,
-    sheet: <><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M4 9h16M4 15h16M10 9v12" /></>,
-    spend: <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h3" /></>,
-    chats: <><path d="M21 11a8 8 0 0 1-8 8H7l-4 3V11a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z" /><path d="M8 11h8M8 15h5" /></>,
-    reach: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M21 20v-2a6 6 0 0 0-4-5" /></>,
-    ctr: <><path d="m5 3 14 9-7 1-3 7zM14 14l5 6" /></>,
     arrow: <><path d="M7 17 17 7M7 7h10v10" /></>,
     content: <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m3 16 5-5 4 4 3-3 6 6" /><circle cx="15.5" cy="9" r="1.5" /></>,
   };
@@ -46,9 +41,9 @@ const NAV_ITEMS = [
 
 function KPICard(p) {
   return (
-    <div className={"kpi kpi-" + p.icon} style={{ "--i": p.index }}>
-      <div className="kpi-top"><div className="kpi-label">{p.label}{p.badge && <span className="badge">{p.badge}</span>}</div><span className="kpi-icon"><LineIcon name={p.icon} /></span></div>
-      <div className="kpi-value"><CountUp value={p.num} format={p.format} /></div>
+    <div className="kpi">
+      <div className="kpi-label">{p.label}{p.badge && <span className="badge">{p.badge}</span>}</div>
+      <div className="kpi-value">{p.format(p.num)}</div>
       <div className="kpi-foot">
         <div>
           <div className="kpi-sub">{p.sub}</div>
@@ -142,20 +137,6 @@ export default function App() {
     }
     window.addEventListener("scroll", trackSection, { passive: true });
     return function () { window.removeEventListener("scroll", trackSection); };
-  }, []);
-
-  // Apple-style scroll reveal: lower sections ease up as they enter the viewport
-  useEffect(function () {
-    const els = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
-    if (!("IntersectionObserver" in window)) { els.forEach(function (el) { el.classList.add("in"); }); return; }
-    const io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
-    }, { threshold: 0.05, rootMargin: "0px 0px -6% 0px" });
-    els.forEach(function (el) { io.observe(el); });
-    // printing must never catch a section mid-reveal
-    function showAll() { els.forEach(function (el) { el.classList.add("in"); }); }
-    window.addEventListener("beforeprint", showAll);
-    return function () { io.disconnect(); window.removeEventListener("beforeprint", showAll); };
   }, []);
 
   // close the export menu on any outside click or Escape
@@ -268,7 +249,6 @@ export default function App() {
           <span className="brand-mark"><img src={monoSrc} alt="" /></span>
           <span><strong>Grand Minaro</strong><small>RESORT</small></span>
         </a>
-        <div className="sidebar-label">WORKSPACE</div>
         <nav className="side-nav" aria-label="Dashboard sections">
           {NAV_ITEMS.map(function (item) {
             const badge = item.id === "content" && approvals.count > 0;
@@ -277,21 +257,15 @@ export default function App() {
               <LineIcon name={item.id} /><span>{item.label}</span>{badge && <span className="nav-badge" aria-hidden="true">{approvals.count}</span>}</a>;
           })}
         </nav>
-        <div className="sidebar-bottom">
-          <a className="source-link" href={sheetUrl} target="_blank" rel="noreferrer"><LineIcon name="sheet" /><span>Google Sheets<small>Connected data source</small></span><LineIcon name="arrow" size={14} /></a>
-          <div className="sidebar-note">Grand Minaro Resort<span>Meta Ads Intelligence</span></div>
-        </div>
       </aside>
       <div className="dashboard-body">
-      <div className="scroll-edge" aria-hidden="true"></div>
-
-      {/* Translucent toolbar keeps controls visible while content scrolls. */}
+      {/* Sticky toolbar: sync status and actions stay visible while scrolling. */}
       <header className="toolbar-wrap">
-        <div className="toolbar glass">
+        <div className="toolbar">
           <div className="brand">
             <img className="mono-mark" src={monoSrc} alt="" />
             <div className="brand-text">
-              <div className="wm-name">Marketing workspace <span className="toolbar-slash">/</span> <span className="toolbar-page">Meta Ads</span></div>
+              <div className="wm-name">Grand Minaro Resort</div>
               <div className="status" role="status" title={sync.state === "error" ? "Could not reach the Google Sheet" : ""}>
                 <span className={status.dot}></span>{status.text}
               </div>
@@ -305,7 +279,7 @@ export default function App() {
                 onKeyDown={function (e) { if (e.key === "ArrowDown") { e.preventDefault(); setExportOpen(true); } }}
                 onClick={function () { setExportOpen(function (o) { return !o; }); }}>{IC.share}<span>Export</span>{IC.chevron}</button>
               {exportOpen && (
-                <div className="menu glass" role="menu" aria-label="Export options" onKeyDown={function (e) {
+                <div className="menu" role="menu" aria-label="Export options" onKeyDown={function (e) {
                   const items = Array.from(e.currentTarget.querySelectorAll("[role=menuitem]")).filter(function (el) { return el.getClientRects().length > 0; });
                   const index = items.indexOf(document.activeElement);
                   const next = e.key === "ArrowDown" ? (index + 1) % items.length : e.key === "ArrowUp" ? (index - 1 + items.length) % items.length : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : null;
@@ -315,13 +289,13 @@ export default function App() {
                     Campaigns (CSV)<small>{sel}</small>
                   </button>
                   <button role="menuitem" onClick={function () { exportMonthlyCSV(summary, window.GM_TOTALS); setExportOpen(false); }}>
-                    Monthly Summary (CSV)<small>{monthCount} months</small>
+                    Monthly summary (CSV)<small>{monthCount} months</small>
                   </button>
                   <button role="menuitem" onClick={function () { exportContentCSV(content.items, now); setExportOpen(false); }}>
-                    Content Tracker (CSV)<small>{content.items.length} items · approval status</small>
+                    Content tracker (CSV)<small>{content.items.length} items · approval status</small>
                   </button>
                   <button role="menuitem" onClick={function () { setExportOpen(false); setPrinting(true); }}>
-                    PDF Report<small>Print-ready dashboard</small>
+                    PDF report<small>Print-ready dashboard</small>
                   </button>
                   <a className="menu-sheet" role="menuitem" href={sheetUrl} target="_blank" rel="noreferrer">
                     Open Google Sheet<small>Source data</small>
@@ -339,18 +313,17 @@ export default function App() {
         <section className="content-section" id="content" aria-label="Content tracker">
           <ContentSection items={content.items} lastSynced={content.lastSynced} now={now} sheetUrl={CONTENT_SHEET.editUrl} printAll={printing} />
         </section>
-        {/* large title + period */}
+        {/* title + period picker */}
         <section className="title-row" id="overview" aria-labelledby="dashboard-title">
           <div>
-            <div className="eyebrow">META ADS INTELLIGENCE</div>
             <div className="print-meta">Meta Ads Report · {sel} · Generated {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</div>
-            <h1 className="large-title" id="dashboard-title">Marketing overview.</h1>
+            <h1 className="large-title" id="dashboard-title">Marketing overview</h1>
             <p className="subtitle">{sel === "All Time" ? rangeLabel + " · " + monthCount + " months of performance" : sel + " · Compared with the previous month"}</p>
           </div>
           <label className="popup">
             <span className="period-label">Reporting period</span>
             <select value={sel} onChange={function (e) { setSel(e.target.value); }}>
-              {months.map(function (m) { return <option key={m} value={m}>{m}</option>; })}
+              {months.map(function (m) { return <option key={m} value={m}>{periodLabel(m)}</option>; })}
             </select>
             {IC.chevron}
           </label>
@@ -358,36 +331,36 @@ export default function App() {
 
         {/* KPI tiles */}
         <section className="kpi-grid">
-          <KPICard index={0} icon="spend" label="Total spend" num={k.spend} format={function (n) { return formatLKR(n, true); }}
+          <KPICard label="Total spend" num={k.spend} format={function (n) { return formatLKR(n, true); }}
             sub={"CPM " + formatLKR(k.cpm) + " · " + fmtNum(k.imps) + " impressions"}
             trend={k.spendTr} trendLabel={k.prevLabel} spark={{ data: k.s_spend, color: "var(--blue)" }} />
-          <KPICard index={1} icon="chats" label="Chats started" num={k.chats} format={function (n) { return Math.round(n).toLocaleString("en-US"); }}
+          <KPICard label="Chats started" num={k.chats} format={function (n) { return Math.round(n).toLocaleString("en-US"); }}
             sub={formatLKR(k.cpa) + " per chat"}
             trend={k.chatsTr} trendLabel={k.prevLabel} spark={{ data: k.s_chats, color: "var(--green)" }} />
-          <KPICard index={2} icon="reach" label="People reached" num={k.reach} format={function (n) { return fmtNum(n); }}
+          <KPICard label="People reached" num={k.reach} format={function (n) { return fmtNum(n); }}
             sub={"Frequency " + k.freq.toFixed(2) + "×"}
             trend={k.reachTr} trendLabel={k.prevLabel} spark={{ data: k.s_reach, color: "var(--blue)" }}
             badge={k.freq > FATIGUE_FREQ ? "Fatigue" : null} />
-          <KPICard index={3} icon="ctr" label="Click-through rate" num={k.ctr} format={function (n) { return n.toFixed(2) + "%"; }}
+          <KPICard label="Click-through rate" num={k.ctr} format={function (n) { return n.toFixed(2) + "%"; }}
             sub={fmtNum(k.clicks) + " link clicks"}
             spark={{ data: k.s_ctr, color: "var(--accent)" }} />
         </section>
 
-        <section className="split charts-split reveal" id="performance" aria-label="Performance charts">
+        <section className="split charts-split" id="performance" aria-label="Performance charts">
           <TrendsChart monthly={summary} selectedMonth={sel} />
           <CategorySplit cats={cats} period={sel} />
         </section>
 
-        <section className="split highlights-split reveal" aria-label="Campaign highlights">
+        <section className="split highlights-split" aria-label="Campaign highlights">
           <ActiveCampaigns campaigns={campaigns} />
           <TopCampaign campaigns={campaigns} summary={summary} selectedMonth={sel} />
         </section>
 
-        <section className="section reveal" id="campaigns" aria-label="Campaign explorer">
+        <section className="section" id="campaigns" aria-label="Campaign explorer">
           <CampaignTable campaigns={campaigns} selectedMonth={sel} printAll={printing} />
         </section>
 
-        <section className="section reveal" id="insights" aria-label="Performance insights">
+        <section className="section" id="insights" aria-label="Performance insights">
           <Insights campaigns={campaigns} summary={summary} selectedMonth={sel} cats={cats} />
         </section>
 

@@ -1,6 +1,6 @@
 /* Grand Minaro — charts: TrendsChart (monthly columns, one metric at a time) + CategorySplit donut */
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
-import { formatLKR, fmtNum } from "./gm-core.jsx";
+import { formatLKR, fmtNum, periodLabel } from "./gm-core.jsx";
 
 // the chart fills its card: track the host's width and height
 function useSize(minW, minH) {
@@ -21,7 +21,7 @@ function useSize(minW, minH) {
 const METRICS = {
   spend: { name: "Spend", color: "var(--blue)", zero: true, fmt: function (v) { return formatLKR(v, true); } },
   msgConversations: { name: "Chats", color: "var(--green)", zero: true, fmt: function (v) { return fmtNum(v); } },
-  costPerMsgConv: { name: "Per Chat", color: "var(--purple)", zero: true, fmt: function (v) { return formatLKR(v); } },
+  costPerMsgConv: { name: "Per chat", color: "var(--purple)", zero: true, fmt: function (v) { return formatLKR(v); } },
   ctr: { name: "CTR", color: "var(--accent)", zero: true, fmt: function (v) { return v.toFixed(2) + "%"; } },
 };
 
@@ -169,13 +169,11 @@ export function TrendsChart(props) {
             );
           })}
 
-          <g key={metric + ":" + pts.length + ":" + Math.round(width)} className="bars-grow">
+          <g>
             {pts.map(function (p, i) {
               const mtd = hasMTD && i === pts.length - 1;
-              const st = { animationDelay: (i * 28) + "ms" };
-              if (!mtd) st.fill = M.color;
               return <path key={i} d={barPath(i)} fill={mtd ? "url(#mtdHatch)" : undefined}
-                style={st} opacity={act != null && act !== i ? 0.55 : 1} className="bar" />;
+                style={mtd ? undefined : { fill: M.color }} opacity={act != null && act !== i ? 0.55 : 1} className="bar" />;
             })}
           </g>
 
@@ -187,7 +185,7 @@ export function TrendsChart(props) {
         </svg>
 
         {hoverIndex != null && (
-          <div className="tip glass" style={{ left: Math.min(width - 170, Math.max(4, X(hoverIndex) - 80)) + "px", top: Math.max(0, Y(pts[hoverIndex].v) - 96) + "px" }}>
+          <div className="tip" style={{ left: Math.min(width - 170, Math.max(4, X(hoverIndex) - 80)) + "px", top: Math.max(0, Y(pts[hoverIndex].v) - 96) + "px" }}>
             <div className="tip-h">{pts[hoverIndex].label}{hoverIndex === pts.length - 1 && hasMTD ? " · to date" : ""}</div>
             <div className="tip-v" style={{ color: M.color }}>{M.fmt(pts[hoverIndex].v)}</div>
             <div className="tip-s">{fmtNum(pts[hoverIndex].raw.clicks)} clicks · {fmtNum(pts[hoverIndex].raw.msgConversations)} chats</div>
@@ -221,19 +219,13 @@ export function CategorySplit(props) {
       <div className="card-head">
         <div>
           <h2 className="card-title">Budget distribution</h2>
-          <div className="card-sub">Spend by package · {props.period}</div>
+          <div className="card-sub">Spend by package · {periodLabel(props.period)}</div>
         </div>
       </div>
       <div className="donut-wrap">
         <svg width="152" height="152" viewBox="0 0 180 180" role="img" aria-label={total > 0 ? "Spend by package: " + cats.map(function (c) { return c.key + " " + Math.round(c.spend / denominator * 100) + "%"; }).join(", ") : "No campaign spend available for this period"}>
-          <defs>
-            <mask id="donutSweep" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="180">
-              <circle key={props.period + ":" + Math.round(total)} className="donut-sweep" cx="90" cy="90" r="65" fill="none" stroke="#fff"
-                strokeWidth="32" pathLength="1" strokeDasharray="1 1" transform="rotate(-90 90 90)" />
-            </mask>
-          </defs>
           {total === 0 && <circle cx="90" cy="90" r="65" fill="none" stroke="var(--fill)" strokeWidth="22" />}
-          <g mask="url(#donutSweep)">
+          <g>
             {shown.length === 1 ? <circle cx="90" cy="90" r="65" fill="none" stroke={shown[0].tone} strokeWidth="22" /> : arcs.map(function (a, i) { return <path key={i} d={a.d} style={{ fill: a.tone }} />; })}
           </g>
           <text x="90" y="86" textAnchor="middle" className="donut-cap">{total > 0 ? "Total" : "No spend"}</text>

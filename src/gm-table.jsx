@@ -1,6 +1,6 @@
 /* Grand Minaro — sortable / searchable campaign table */
 import { useState, useEffect } from "react";
-import { formatLKR, fmtNum, categoryOf, CatTag } from "./gm-core.jsx";
+import { formatLKR, fmtNum, categoryOf, CatTag, periodLabel } from "./gm-core.jsx";
 import { Segmented } from "./gm-charts.jsx";
 
 export function CampaignTable(props) {
@@ -58,7 +58,7 @@ export function CampaignTable(props) {
       <div className="card-head">
         <div>
           <h2 className="card-title">Campaigns</h2>
-          <div className="card-sub">{filtered.length} in {selectedMonth}</div>
+          <div className="card-sub">{filtered.length} in {periodLabel(selectedMonth)}</div>
         </div>
         <div className="search">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
@@ -81,7 +81,7 @@ export function CampaignTable(props) {
               <Th f="clicks">Clicks</Th>
               <Th f="ctr">CTR</Th>
               <Th f="msgConversations">Chats</Th>
-              <Th f="costPerMsgConv">Per Chat</Th>
+              <Th f="costPerMsgConv">Per chat</Th>
             </tr>
           </thead>
           <tbody>

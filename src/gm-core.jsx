@@ -1,43 +1,4 @@
-/* Grand Minaro — shared helpers + visual atoms. */
-import { useState, useEffect, useRef } from "react";
-
-// ---------- motion ----------
-export function prefersReducedMotion() {
-  return typeof window !== "undefined" && window.matchMedia &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-/* Counts a number toward its target (ease-out, ~0.8s), restarting from whatever is
-   on screen when the target changes. Instant under reduced motion. */
-export function useCountUp(target, duration) {
-  const dur = duration || 800;
-  const [value, setValue] = useState(prefersReducedMotion() ? target : 0);
-  const shown = useRef(value);
-  useEffect(function () {
-    if (!isFinite(target) || prefersReducedMotion()) { shown.current = target; setValue(target); return; }
-    const from = shown.current, start = performance.now();
-    let raf = 0;
-    function step(now) {
-      const t = Math.min(1, (now - start) / dur);
-      const e = 1 - Math.pow(1 - t, 4); // easeOutQuart: fast start, soft landing
-      const v = from + (target - from) * e;
-      shown.current = v; setValue(v);
-      if (t < 1) raf = requestAnimationFrame(step);
-    }
-    raf = requestAnimationFrame(step);
-    return function () { cancelAnimationFrame(raf); };
-  }, [target, dur]);
-  return value;
-}
-
-/* A formatted number that counts up. The final value is exposed to assistive tech
-   immediately; the ticking digits are hidden from it. */
-export function CountUp(props) {
-  const v = useCountUp(props.value, props.duration);
-  const fmt = props.format || function (n) { return Math.round(n).toLocaleString("en-US"); };
-  return <><span aria-hidden="true">{fmt(v)}</span><span className="sr-only">{fmt(props.value)}</span></>;
-}
-
+/* Grand Minaro — shared helpers and small components. */
 // ---------- formatting ----------
 export function formatLKR(n, compact) {
   if (n == null || isNaN(n)) return "—";
@@ -47,6 +8,8 @@ export function formatLKR(n, compact) {
   }
   return "LKR " + Math.round(n).toLocaleString("en-US");
 }
+// display label for the period picker value ("All Time" stays the internal key)
+export function periodLabel(sel) { return sel === "All Time" ? "All time" : sel; }
 export function fmtNum(n, compact) {
   if (n == null || isNaN(n)) return "—";
   if (compact !== false) {
@@ -106,13 +69,13 @@ export function Sparkline(props) {
           <stop offset="100%" style={{ stopColor: props.color, stopOpacity: 0 }} />
         </linearGradient>
       </defs>
-      <path className="spark-area"
+      <path
         d={"M " + pts.join(" L ") + " L " + last[0] + "," + h + " L " + p + "," + h + " Z"}
         fill={"url(#" + gid + ")"} stroke="none"
       />
-      <path className="spark-line" d={"M " + pts.join(" L ")} pathLength="1" fill="none" style={{ stroke: props.color }}
+      <path d={"M " + pts.join(" L ")} fill="none" style={{ stroke: props.color }}
         strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle className="spark-dot" cx={last[0]} cy={last[1]} r="2.6" style={{ fill: props.color }} />
+      <circle cx={last[0]} cy={last[1]} r="2.6" style={{ fill: props.color }} />
     </svg>
   );
 }
