@@ -23,6 +23,8 @@ export const STAGES = [
   { key: "scheduled", label: "Scheduled", short: "Scheduled", bucket: "scheduled", tone: "var(--teal)" },
   { key: "published", label: "Published", short: "Published", bucket: "published", tone: "var(--gray)" },
 ];
+// Planner buckets that hold removed work: never shown to the client
+const HIDDEN_BUCKETS = ["deleted", "archived", "archive", "cancelled", "canceled"];
 const STAGE_BY_BUCKET = {};
 STAGES.forEach(function (s) { STAGE_BY_BUCKET[s.bucket] = s; });
 export function stageOf(key) {
@@ -36,6 +38,7 @@ const TYPE_LABELS = { reels: "Reel", reel: "Reel", flyer: "Flyer", flyers: "Flye
 const TOPIC_LABELS = {
   category21: "Day Out", category14: "Food & Dining", category22: "Food & Dining",
   category17: "Engagement", category9: "Homecoming", apperance: "Appearance",
+  category19: "Conference", category20: "Conference",
 };
 export const STAFF = ["Adithya", "Adil", "Yohan"];
 const STAFF_LC = STAFF.map(function (s) { return s.toLowerCase(); });
@@ -84,8 +87,10 @@ export function normalizeContent(rows) {
     const bucket = String(r[C.bucket] || "").trim();
     const synced = parseSheetDate(r[C.synced]);
     if (synced && (!lastSynced || synced > lastSynced)) lastSynced = synced;
-    // blank rows, and placeholder tasks named after their own bucket (e.g. a task called "Published")
+    // blank rows, placeholder tasks named after their own bucket (e.g. a task called "Published"),
+    // and tasks moved to a Deleted/Archived bucket
     if (!name || name.toLowerCase() === bucket.toLowerCase()) continue;
+    if (HIDDEN_BUCKETS.indexOf(bucket.toLowerCase()) !== -1) continue;
 
     const stage = STAGE_BY_BUCKET[bucket.toLowerCase()];
     const labels = String(r[C.labels] || "").split(",").map(function (l) { return l.trim(); }).filter(Boolean);
