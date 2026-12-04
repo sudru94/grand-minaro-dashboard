@@ -54,7 +54,8 @@ Security headers (CSP, HSTS, anti-clickjacking, etc.) are set in `vercel.json`.
 Planner labels are split into **type** (Reels, Flyer, category23 → Photo), **team member**
 (`STAFF` list) and **topic**. Unnamed Planner labels are mapped in `TOPIC_LABELS`
 (category21 → Day Out, category14/22 → Food & Dining, category17 → Engagement,
-category9 → Homecoming). Rename a label in Planner and the new name shows as-is; add a new
+category9 → Homecoming, category19/20 → Conference). Tasks in a Deleted or Archived bucket
+are hidden. Rename a label in Planner and the new name shows as-is; add a new
 team member to `STAFF` in `src/gm-content-source.js`. "Days waiting" is counted from Start Date.
 - `src/styles.css` — the design system: Apple light-mode colour tokens, and Liquid Glass used
   only on floating controls (toolbar, menu, chart tooltip), with reduced-transparency,
